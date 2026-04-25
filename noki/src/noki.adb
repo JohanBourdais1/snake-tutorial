@@ -30,8 +30,9 @@ package body Noki is
       loop
          Ada.Text_IO.Get_Immediate (C);
          case C is
-            when 'q' | Character'Val (27) =>
+            when 'q' | Character'Val (27) => 
                Input_Cmd.Set (Quit);
+               exit;
             when Character'Val (10) | Character'Val (32) =>
                Input_Cmd.Set (Enter);
             when others =>
@@ -44,22 +45,22 @@ package body Noki is
       (S (S'First + 1 .. S'Last));
 
    function "+" (P : Pixel_T) return WWStr_T is
-   function WWS (S : String) return WWStr_T 
-      renames Ada.Characters.Conversions.To_Wide_Wide_String;
-   FG_Color : constant String := CSI & "38;2;" & 
-                              Trim (P.FC.R'Image) & ";" & 
-                              Trim (P.FC.G'Image) & ";" & 
-                              Trim (P.FC.B'Image) & "m";
-   BG_Color : constant String := CSI & "48;2;" & 
-                              Trim (P.BC.R'Image) & ";" & 
-                              Trim (P.BC.G'Image) & ";" & 
-                              Trim (P.BC.B'Image) & "m";
-   BOLD : constant String := CSI & "1m";
-   RESET : constant String := CSI & "0m";
-   FORMAT : constant String := (if P.B then 
-                                FG_Color & BG_Color & BOLD 
-                             else 
-                                FG_Color & BG_Color);
+      function WWS (S : String) return WWStr_T 
+         renames Ada.Characters.Conversions.To_Wide_Wide_String;
+      FG_Color : constant String := CSI & "38;2;" & 
+                                 Trim (P.FC.R'Image) & ";" & 
+                                 Trim (P.FC.G'Image) & ";" & 
+                                 Trim (P.FC.B'Image) & "m";
+      BG_Color : constant String := CSI & "48;2;" & 
+                                 Trim (P.BC.R'Image) & ";" & 
+                                 Trim (P.BC.G'Image) & ";" & 
+                                 Trim (P.BC.B'Image) & "m";
+      BOLD : constant String := CSI & "1m";
+      RESET : constant String := CSI & "0m";
+      FORMAT : constant String := (if P.B then 
+                                 FG_Color & BG_Color & BOLD 
+                              else 
+                                 FG_Color & BG_Color);
    begin
       return WWS (FORMAT) & P.C & WWS (RESET);
    end "+";
@@ -69,12 +70,14 @@ package body Noki is
       Ada.Wide_Wide_Text_IO.Put (+P);
    end Draw;
 
-   procedure Render (T : Texture_T) is
+   procedure Render (T : Texture_T; P : Pt2_T) is
+      Dx : Integer := Integer (P.X);
+      Dy : Integer := Integer (P.Y);
       function Move_Cursor (Row : Positive; Col : Positive) return String is
          (CSI & Trim (Row'Image) & ";" & Trim (Col'Image) & "H");
    begin
       for Y in T.First_Index .. T.Last_Index loop
-         Ada.Text_IO.Put (Move_Cursor (Y + 1, Positive'First));
+         Ada.Text_IO.Put (Move_Cursor (Y + 1 + Dy, Positive'First + Dx));
          for X in T (Y).First_Index .. T (Y).Last_Index loop
             Draw (T (Y) (X));
          end loop;
